@@ -15,7 +15,7 @@ RM=[sum(1<<(r*4+k) for k in range(4)) for r in range(8)]
 WB=(6,0,4,8,14,22,34,0)
 POS=[min(i>>2,7-(i>>2))+min(f,7-f) for i in range(32) for f in[2*(i&3)+(i>>2&1)]]
 U=0xFFFFFFFF
-NODE=0
+NODE=0;BUD=0
 K=lambda m:(-m[2].bit_count(),-POS[m[1]])
 sh=lambda x,d:x<<d if d>0 else x>>-d
 def gen(s,mm,mk,om,ok):
@@ -57,7 +57,7 @@ def jmp(s,kg,o,c,cp,ph,oc,om,ok,fd):
 def ab(d,a,b,mm,mk,om,ok,s,nc,pl):
  global NODE
  NODE+=1
- if nc>=40:return 0
+ if nc>=40 or NODE>=BUD:return 0
  mv=gen(s,mm,mk,om,ok)
  if not mv:return -30000+pl
  if d<=0 and not mv[0][2]:return ev(s,mm,mk,om,ok)+2*len(mv)
@@ -80,8 +80,8 @@ def ev(s,mm,mk,om,ok):
  C=RM[3]|RM[4]
  return sc+4*((mk&C).bit_count()-(ok&C).bit_count())
 def think(s,mm,mk,om,ok,nc,budget):
- global NODE
- NODE=0
+ global NODE,BUD
+ NODE=0;BUD=budget
  mv=gen(s,mm,mk,om,ok)
  if len(mv)==1:return"".join(A[q] for q in mv[0][3])
  mv.sort(key=K)
@@ -98,17 +98,18 @@ def think(s,mm,mk,om,ok,nc,budget):
    v=-ab(d-1,-40000,-a,z,w,x,y,ns,0 if cap else nc+1,1)
    sc+=v,
    if v>a:a=v
+   if NODE>=budget:break
   mv=[m for _,m in sorted(zip(sc,mv),key=lambda t:-t[0])]
   best=mv[0][3]
  return"".join(A[q] for q in best)
 def bud(rt,pl):
- b=60000 if rt<1100 else 80000
+ b=40000-20000*(rt>=1100)
  return b if pl<120 else b//3
 def post(u,p,b):
  q=urllib.request.Request(u+p,data=json.dumps(b).encode())
  return json.load(urllib.request.urlopen(q))
 def run():
- u=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("MAKEFUN_ENV_URL is not set")
+ u=os.environ.get("MAKEFUN_ENV_URL")or sys.exit()
  while 1:
   g=post(u,"/game",{})
   if g["status"]=="done":break
@@ -125,5 +126,4 @@ def run():
    st=think(s,*a,int(f[2]),bud(g["opponent_rating"],g["plies"]))
    if st not in g["legal_moves"]:st=min(g["legal_moves"])
    g=post(u,"/move",{"game":g["game"],"move":st})
- print(f"done: {g.get('wins')} won, {g.get('draws')} drawn, {g.get('losses')} lost",file=sys.stderr)
 if __name__=="__main__":run()
