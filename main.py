@@ -12,7 +12,7 @@ PR=(sum(1<<i for i in range(32) if not i>>2&1),sum(1<<i for i in range(32) if i>
 DQ=((3,4),(4,5),(-5,-4),(-4,-3))
 SP=[(SR[d]&PR[q],DQ[d][q],d) for d in range(4)for q in range(2)]
 RM=[sum(1<<(r*4+k) for k in range(4)) for r in range(8)]
-WB=(6,0,2,4,6,8,10,0)
+WB=(6,0,4,8,14,22,34,0)
 POS=[min(i>>2,7-(i>>2))+min(f,7-f) for i in range(32) for f in[2*(i&3)+(i>>2&1)]]
 U=0xFFFFFFFF
 NODE=0
@@ -20,7 +20,7 @@ K=lambda m:(-m[2].bit_count(),-POS[m[1]])
 sh=lambda x,d:x<<d if d>0 else x>>-d
 def gen(s,mm,mk,om,ok):
  occ=mm|mk|om|ok;emp=~occ&U
- en=om|ok;fwd=(0,1,2,3)[2*(s=="w"):]
+ en=om|ok;fwd=(0,1) if s=="b" else (2,3)
  caps=[];ob=0
  for kd,p in((0,mm),(1,mk)):
   for M,dl,d in SP:
@@ -60,7 +60,7 @@ def ab(d,a,b,mm,mk,om,ok,s,nc,pl):
  if nc>=40:return 0
  mv=gen(s,mm,mk,om,ok)
  if not mv:return -30000+pl
- if d<=0 and not mv[0][2]:return ev(s,mm,mk,om,ok)
+ if d<=0 and not mv[0][2]:return ev(s,mm,mk,om,ok)+2*len(mv)
  mv.sort(key=K)
  ns="bw"[s=="b"];R=0 if s=="b" else 7
  for o,l,cap,p in mv:
@@ -102,7 +102,7 @@ def think(s,mm,mk,om,ok,nc,budget):
   best=mv[0][3]
  return"".join(A[q] for q in best)
 def bud(rt,pl):
- b=4000 if rt<700 else 12000 if rt<1100 else 80000
+ b=60000 if rt<1100 else 80000
  return b if pl<120 else b//3
 def post(u,p,b):
  q=urllib.request.Request(u+p,data=json.dumps(b).encode())
